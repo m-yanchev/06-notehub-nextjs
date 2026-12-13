@@ -1,23 +1,49 @@
-import axios from "axios";
+import axios from 'axios';
+import type { AxiosInstance } from 'axios';
+import type { NewNote, Note } from '@/types/note';
 
-export type Note = {
-  id: string;
-  title: string;
-  content: string;
-  categoryId: string;
-  userId: string;
-  createdAt: string;
-  updatedAt: string;
-};
+interface FetchNotesParams {
+  search: string;
+  page: number;
+}
 
-export type NoteListResponse = {
+interface FetchNotesResponse {
   notes: Note[];
-  total: number;
-};
+  totalPages: number;
+}
 
-axios.defaults.baseURL = "https://next-v1-notes-api.goit.study";
+const api: AxiosInstance = axios.create({
+  baseURL: 'https://notehub-public.goit.study/api',
+  headers: {
+    Authorization: `Bearer ${process.env.NEXT_PUBLIC_NOTEHUB_TOKEN}`,
+  },
+});
 
-export const getNotes = async () => {
-  const res = await axios.get<NoteListResponse>("/notes");
+const PER_PAGE = 12;
+
+export async function fetchNotes(params?: FetchNotesParams): Promise<FetchNotesResponse> {
+  const response = await api.get<FetchNotesResponse>('/notes', {
+    params: {
+      search: '',
+      page: 1,
+      ...params,
+      perPage: PER_PAGE,
+    },
+  });
+  return response.data;
+}
+
+export const fetchNoteById = async (id: string) => {
+  const res = await api.get<Note>(`/notes/${id}`);
   return res.data;
 };
+
+export async function createNote(body: NewNote): Promise<Note> {
+  const response = await api.post<Note>('/notes', body);
+  return response.data;
+}
+
+export async function deleteNote(id: string): Promise<Note> {
+  const response = await api.delete<Note>(`/notes/${id}`);
+  return response.data;
+}
